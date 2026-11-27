@@ -1,0 +1,57 @@
+name: Organize LeetCode Solutions
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: organize-leetcode-main
+  cancel-in-progress: false
+
+jobs:
+  organize:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Move LeetCode solutions
+        shell: bash
+        run: |
+          mkdir -p LeetCode
+
+          for dir in */; do
+            folder="${dir%/}"
+
+            if [[ "$folder" =~ ^[0-9]+-[a-z0-9-]+$ ]]; then
+              echo "Moving: $folder"
+
+              mkdir -p "LeetCode/$folder"
+              cp -a "$folder/." "LeetCode/$folder/"
+              rm -rf -- "$folder"
+            fi
+          done
+
+      - name: Commit and push changes
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -A
+
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "chore: organize LeetCode solutions"
+            git push origin main
+          fi
